@@ -10,10 +10,8 @@
   .gallery { text-align:center; }
   img { width:90%; max-width:800px; display:block; margin:20px auto; border-radius:15px; border:2px solid #d4af37; }
   
-  /* Secret Button - bilkul invisible */
   #secretBtn { position:fixed; bottom:30px; right:30px; width:50px; height:50px; background:transparent; border:none; opacity:0; cursor:pointer; z-index:999; }
   
-  /* Chat Box */
   #chatBox { display:none; position:fixed; bottom:10px; right:10px; width:320px; height:450px; background:#1a1a1a; border:2px solid #d4af37; border-radius:15px; color:white; z-index:1000; box-shadow:0 0 20px #d4af37; }
   #chatHeader { background:#d4af37; color:#000; padding:10px; border-radius:13px 13px 0 0; font-weight:bold; text-align:center; }
   #closeBtn { float:right; cursor:pointer; }
@@ -34,10 +32,8 @@
   <img src="https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?w=800">
 </div>
 
-<!-- Secret Button - Right neeche corner me click karo -->
 <button id="secretBtn" onclick="askPass()"></button>
 
-<!-- Chat Box -->
 <div id="chatBox">
   <div id="chatHeader">
     Secret Chat <span id="closeBtn" onclick="closeChat()">X</span>
@@ -50,16 +46,24 @@
 </div>
 
 <script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
-  import { getDatabase, ref, push, onChildAdded } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-database.js";
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getFirestore, collection, addDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-  // ===== YAHAN APNA FIREBASE CONFIG PASTE KARO =====
-  const firebaseConfig = YOUR_FIREBASE_CONFIG_HERE;
-  // =================================================
+  // ===== TUMHARA FIREBASE CONFIG =====
+  const firebaseConfig = {
+    apiKey: "AIzaSyAAGfC85BbSAeRCEae_UMyIKnAfAjKsD8c",
+    authDomain: "islamic-gallery-chat.firebaseapp.com",
+    projectId: "islamic-gallery-chat",
+    storageBucket: "islamic-gallery-chat.firebasestorage.app",
+    messagingSenderId: "425884109720",
+    appId: "1:425884109720:web:2152298c02057622b1f9ed",
+    measurementId: "G-7WVNVPKYEQ"
+  };
+  // ===================================
   
   const app = initializeApp(firebaseConfig);
-  const db = getDatabase(app);
-  const chatRef = ref(db, "chat");
+  const db = getFirestore(app);
+  const messagesCol = collection(db, "chat");
 
   window.askPass = function(){
     let p = prompt("🔒 Secret Password Dalo:");
@@ -75,19 +79,22 @@
     document.getElementById("chatBox").style.display="none";
   }
 
-  window.sendMsg = function(){
+  window.sendMsg = async function(){
     let msg = document.getElementById("msgInput").value.trim();
     if(msg!=""){
-      push(chatRef, {text: msg, time: Date.now()});
+      await addDoc(messagesCol, {text: msg, time: Date.now()});
       document.getElementById("msgInput").value="";
     }
   }
 
   function loadMessages(){
-    document.getElementById("messages").innerHTML = "";
-    onChildAdded(chatRef, (snap)=>{
-      let m = snap.val();
-      document.getElementById("messages").innerHTML += "<p>"+m.text+"</p>";
+    const q = query(messagesCol, orderBy("time"));
+    onSnapshot(q, (snapshot)=>{
+      document.getElementById("messages").innerHTML = "";
+      snapshot.forEach((doc)=>{
+        let m = doc.data();
+        document.getElementById("messages").innerHTML += "<p>"+m.text+"</p>";
+      });
       document.getElementById("messages").scrollTop = document.getElementById("messages").scrollHeight;
     });
   }
